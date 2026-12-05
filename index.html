@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-title" content="津田沼">
-<title>幕張本郷 → 津田沼</title>
+<title>津田沼</title>
 <script>
 // 何分後の電車から表示するか
 const OFFSET_MIN = 10;
@@ -37,12 +37,61 @@ function getNavitimeUrl() {
   return "https://www.navitime.co.jp/transfer/searchlist?" + params.toString();
 }
 
-// ページの読み込み完了を待たずに即転送（履歴に残さない）
-location.replace(getNavitimeUrl());
+// ?go 付きで開いたとき（ホーム画面のアイコンから）だけ即転送する
+if (new URLSearchParams(location.search).has("go")) {
+  location.replace(getNavitimeUrl());
+} else {
+  // 普通に開いたときは設定画面を出し、アドレスを ?go 付きに書き換えておく。
+  // この状態で「ホーム画面に追加」すると、アイコンには ?go 付きのアドレスが保存される。
+  history.replaceState(null, "", location.pathname + "?go");
+}
 </script>
+<style>
+:root { --bg: #f5f5f7; --card: #fff; --text: #1d1d1f; --sub: #6e6e73; --accent: #009944; --border: #d2d2d7; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --card: #1c1c1e; --text: #f5f5f7; --sub: #98989d; --accent: #20b25a; --border: #38383a; }
+}
+body {
+  margin: 0; padding: 24px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+main { max-width: 420px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--sub); margin: 0 0 20px; font-size: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { font-size: 16px; margin: 0 0 8px; }
+ol { margin: 0; padding-left: 1.3em; }
+.btn {
+  display: block; width: 100%; padding: 16px; border: 0; border-radius: 14px;
+  background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+}
+</style>
 </head>
 <body>
-<p>乗換案内へ移動しています…</p>
-<p><a href="#" onclick="location.replace(getNavitimeUrl()); return false;">移動しない場合はこちら</a></p>
+<main>
+  <h1>幕張本郷 → 津田沼</h1>
+  <p class="sub">ホーム画面のアイコンから開くと、10分後以降の乗換案内（NAVITIME）がすぐ表示されます。</p>
+
+  <div class="card">
+    <h2>iPhone（Safari）</h2>
+    <ol>
+      <li>画面下の共有ボタン（□↑）を押す</li>
+      <li>「ホーム画面に追加」を選ぶ</li>
+      <li>「追加」を押す</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Android（Chrome）</h2>
+    <ol>
+      <li>右上のメニュー（⋮）を押す</li>
+      <li>「ホーム画面に追加」を選ぶ</li>
+      <li>「追加」を押す</li>
+    </ol>
+  </div>
+
+  <button class="btn" onclick="location.href = getNavitimeUrl()">いま試してみる</button>
+</main>
 </body>
 </html>

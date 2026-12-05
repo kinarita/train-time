@@ -123,6 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 100%; background: transparent; border: 0; border-top: 1px solid var(--edge);
   min-height: 58px; text-align: left;
 }
+.board .row:first-child { border-top: 0; }
 .board .row:active { background: var(--green-soft); }
 .kind { font-size: 15px; font-weight: 700; color: var(--green); }
 .kind.now { color: var(--now); }
@@ -185,7 +186,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <div class="picker" id="picker"></div>
 
   <div class="board">
-    <div class="head"><span>検索</span><span>時刻</span><span>行先</span></div>
     <div id="rows"></div>
   </div>
 

@@ -2,96 +2,328 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="apple-mobile-web-app-title" content="津田沼">
-<title>津田沼</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="のりかえ" id="app-title">
+<title>のりかえ発車標</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
 <script>
-// 何分後の電車から表示するか
-const OFFSET_MIN = 10;
+// ==== 駅（NAVITIMEの駅コード） ====
+const STATIONS = {
+  chiba:      { code: "00005172", name: "千葉" },
+  makuhari:   { code: "00008519", name: "幕張本郷" },
+  tsudanuma:  { code: "00006333", name: "津田沼" },
+  tokyo:      { code: "00006668", name: "東京" },
+  ochanomizu: { code: "00002296", name: "御茶ノ水" },
+  shinjuku:   { code: "00004254", name: "新宿" }
+};
+const DEFAULT = { from: "makuhari", to: "tsudanuma", offset: 10 };
 
-function getNavitimeUrl() {
-  const t = new Date(Date.now() + OFFSET_MIN * 60 * 1000);
+function buildUrl(fromKey, toKey, offsetMin) {
+  const from = STATIONS[fromKey], to = STATIONS[toKey];
+  const t = new Date(Date.now() + offsetMin * 60000);
   const p2 = n => String(n).padStart(2, "0");
   const params = new URLSearchParams({
-    orvStationCode: "00008519",
-    orvStationName: "幕張本郷",
-    dnvStationCode: "00006333",
-    dnvStationName: "津田沼",
-    year: t.getFullYear(),
-    month: p2(t.getMonth() + 1),
-    day: p2(t.getDate()),
-    hour: p2(t.getHours()),
-    minute: p2(t.getMinutes()),
-    basis: "1",
-    freePass: "0",
-    sort: "4",
-    wspeed: "100",
-    airplane: "1",
-    sprexprs: "1",
-    utrexprs: "1",
-    mtrplbus: "1",
-    intercitybus: "1",
-    ferry: "1",
-    othexprs: "1"
+    orvStationCode: from.code, orvStationName: from.name,
+    dnvStationCode: to.code,   dnvStationName: to.name,
+    year: t.getFullYear(), month: p2(t.getMonth() + 1), day: p2(t.getDate()),
+    hour: p2(t.getHours()), minute: p2(t.getMinutes()),
+    basis: "1", freePass: "0", sort: "4", wspeed: "100",
+    airplane: "1", sprexprs: "1", utrexprs: "1", mtrplbus: "1",
+    intercitybus: "1", ferry: "1", othexprs: "1"
   });
   return "https://www.navitime.co.jp/transfer/searchlist?" + params.toString();
 }
 
-// ?go 付きで開いたとき（ホーム画面のアイコンから）だけ即転送する
-if (new URLSearchParams(location.search).has("go")) {
-  location.replace(getNavitimeUrl());
-} else {
-  // 普通に開いたときは設定画面を出し、アドレスを ?go 付きに書き換えておく。
-  // この状態で「ホーム画面に追加」すると、アイコンには ?go 付きのアドレスが保存される。
-  history.replaceState(null, "", location.pathname + "?go");
-}
+// ==== ホーム画面アイコンから開いたとき（?go 付き）は即転送 ====
+// 例: ?go&from=makuhari&to=tokyo&offset=10   （?go だけなら 幕張本郷→津田沼・10分後）
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("go")) return;
+  let from = q.get("from"), to = q.get("to");
+  if (!STATIONS[from]) from = DEFAULT.from;
+  if (!STATIONS[to] || to === from) to = from === DEFAULT.to ? DEFAULT.from : DEFAULT.to;
+  const off = Number(q.get("offset"));
+  location.replace(buildUrl(from, to, Number.isFinite(off) && q.has("offset") ? off : DEFAULT.offset));
+})();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
-:root { --bg: #f5f5f7; --card: #fff; --text: #1d1d1f; --sub: #6e6e73; --accent: #009944; --border: #d2d2d7; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #000; --card: #1c1c1e; --text: #f5f5f7; --sub: #98989d; --accent: #20b25a; --border: #38383a; }
+:root {
+  --bg: #000;
+  --panel: #0e0e0e;
+  --edge: #2b2b2b;
+  --line: #ffd400;      /* 総武線各停の黄色 */
+  --orange: #ff9a1f;
+  --green: #3ddc84;
+  --white: #f2f2f2;
+  --dim: #8a8a8a;
+  --led: "DotGothic16", "Hiragino Sans", monospace;
 }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--white); }
 body {
-  margin: 0; padding: 24px 16px;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-  background: var(--bg); color: var(--text); line-height: 1.6;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
 }
-main { max-width: 420px; margin: 0 auto; }
-h1 { font-size: 22px; margin: 0 0 4px; }
-.sub { color: var(--sub); margin: 0 0 20px; font-size: 14px; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
-.card h2 { font-size: 16px; margin: 0 0 8px; }
-ol { margin: 0; padding-left: 1.3em; }
-.btn {
-  display: block; width: 100%; padding: 16px; border: 0; border-radius: 14px;
-  background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+main { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* 上部：路線カラー帯＋時計 */
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  border-top: 6px solid var(--line);
+  background: var(--panel); border-radius: 6px; padding: 10px 14px;
+  border-left: 1px solid var(--edge); border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge);
 }
+.top .label { font-family: var(--led); font-size: 15px; color: var(--dim); }
+.top .clock { font-family: var(--led); font-size: 34px; color: var(--white); letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+.top .date { font-family: var(--led); font-size: 13px; color: var(--dim); text-align: right; }
+
+/* 区間パネル */
+.route {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 8px;
+}
+.slot {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
+  padding: 8px 10px; text-align: left;
+}
+.slot[aria-expanded="true"] { border-color: var(--orange); }
+.slot small { display: block; font-size: 11px; color: var(--dim); }
+.slot span { font-family: var(--led); font-size: 24px; color: var(--orange); white-space: nowrap; }
+.swap {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
+  width: 48px; font-size: 22px; color: var(--line);
+}
+
+/* 駅選択 */
+.picker {
+  display: none; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: var(--panel); border: 1px solid var(--orange); border-radius: 6px; padding: 8px;
+}
+.picker.open { display: grid; }
+.picker button {
+  background: #000; border: 1px solid var(--edge); border-radius: 4px;
+  padding: 12px 0; font-family: var(--led); font-size: 17px; color: var(--white);
+}
+.picker button.on { color: #000; background: var(--orange); border-color: var(--orange); }
+.picker button:disabled { opacity: .25; }
+
+/* 発車標 */
+.board { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; }
+.board .head, .board .row {
+  display: grid; grid-template-columns: 5.2em 4.2em 1fr; align-items: center; gap: 8px; padding: 0 12px;
+}
+.board .head {
+  font-size: 11px; color: var(--dim); padding-top: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--edge);
+}
+.board .row {
+  width: 100%; background: transparent; border: 0; border-bottom: 1px solid #1b1b1b;
+  min-height: 58px; text-align: left; font-family: var(--led);
+}
+.board .row:last-child { border-bottom: 0; }
+.board .row:active { background: #1a1a1a; }
+.kind { font-size: 18px; color: var(--orange); }
+.kind.now { color: var(--green); }
+.time { font-size: 24px; color: var(--white); font-variant-numeric: tabular-nums; }
+.dest { font-size: 22px; color: var(--white); display: flex; align-items: baseline; justify-content: space-between; gap: 6px; overflow: hidden; }
+.dest b { font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dest em { font-style: normal; font-size: 13px; color: var(--dim); white-space: nowrap; }
+
+/* 流れる案内 */
+.ticker {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
+  overflow: hidden; white-space: nowrap; padding: 8px 0;
+  font-family: var(--led); font-size: 15px; color: var(--orange);
+}
+.ticker span { display: inline-block; padding-left: 100%; animation: scroll 22s linear infinite; }
+@keyframes scroll { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ticker span { animation: none; padding-left: 12px; white-space: normal; }
+}
+
+/* アイコン作成 */
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 12px 14px; }
+.card h2 { font-size: 14px; margin: 0 0 4px; color: var(--white); }
+.card p { font-size: 13px; color: var(--dim); margin: 0 0 10px; line-height: 1.6; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.seg button {
+  background: #000; border: 1px solid var(--edge); border-radius: 4px; padding: 10px 0;
+  font-family: var(--led); font-size: 15px;
+}
+.seg button.on { background: var(--orange); border-color: var(--orange); color: #000; }
+.make {
+  width: 100%; padding: 14px; border: 0; border-radius: 6px;
+  background: var(--line); color: #000; font-weight: 700; font-size: 16px;
+}
+.howto { display: none; margin-top: 12px; font-size: 14px; line-height: 1.7; }
+.howto.open { display: block; }
+.howto .url { font-family: var(--led); color: var(--green); font-size: 13px; word-break: break-all; }
+.howto ol { margin: 6px 0; padding-left: 1.3em; }
+.howto .reset { background: transparent; border: 1px solid var(--edge); border-radius: 4px; padding: 6px 12px; font-size: 13px; color: var(--dim); }
 </style>
 </head>
 <body>
 <main>
-  <h1>幕張本郷 → 津田沼</h1>
-  <p class="sub">ホーム画面のアイコンから開くと、10分後以降の乗換案内（NAVITIME）がすぐ表示されます。</p>
-
-  <div class="card">
-    <h2>iPhone（Safari）</h2>
-    <ol>
-      <li>画面下の共有ボタン（□↑）を押す</li>
-      <li>「ホーム画面に追加」を選ぶ</li>
-      <li>「追加」を押す</li>
-    </ol>
+  <div class="top">
+    <div>
+      <div class="label">のりかえ案内</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="clock" id="clock">--:--</div>
   </div>
 
-  <div class="card">
-    <h2>Android（Chrome）</h2>
-    <ol>
-      <li>右上のメニュー（⋮）を押す</li>
-      <li>「ホーム画面に追加」を選ぶ</li>
-      <li>「追加」を押す</li>
-    </ol>
+  <div class="route">
+    <button class="slot" id="slot-from" aria-expanded="false"><small>出発駅</small><span id="from-name"></span></button>
+    <button class="swap" id="swap" aria-label="出発駅と行先を入れ替え">⇄</button>
+    <button class="slot" id="slot-to" aria-expanded="false"><small>行先</small><span id="to-name"></span></button>
+  </div>
+  <div class="picker" id="picker"></div>
+
+  <div class="board">
+    <div class="head"><span>検索</span><span>時刻</span><span>行先</span></div>
+    <div id="rows"></div>
   </div>
 
-  <button class="btn" onclick="location.href = getNavitimeUrl()">いま試してみる</button>
+  <div class="ticker"><span>ご案内　行を押すと、その時刻以降の乗換案内（NAVITIME）を表示します。　下の「アイコンを作る」でホーム画面にこの区間専用のボタンを置けます。</span></div>
+
+  <div class="card">
+    <h2>ホーム画面用アイコンを作る</h2>
+    <p id="icon-desc"></p>
+    <div class="seg" id="seg"></div>
+    <button class="make" id="make">この設定でアイコンを作る</button>
+    <div class="howto" id="howto">
+      アドレスがアイコン用に変わりました：<br>
+      <span class="url" id="icon-url"></span>
+      <ol>
+        <li><b>iPhone</b>：共有ボタン（□↑）→「ホーム画面に追加」</li>
+        <li><b>Android</b>：メニュー（⋮）→「ホーム画面に追加」</li>
+      </ol>
+      追加したら、このページは閉じて大丈夫です（このまま再読み込みすると転送されます）。<br>
+      <button class="reset" id="reset">取り消して元に戻す</button>
+    </div>
+  </div>
 </main>
+
+<script>
+const ORDER = ["chiba", "makuhari", "tsudanuma", "tokyo", "ochanomizu", "shinjuku"];
+const OFFSETS = [0, 5, 10, 15, 30];
+const ICON_OFFSETS = [0, 5, 10, 15];
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const p2 = n => String(n).padStart(2, "0");
+const $ = id => document.getElementById(id);
+
+// 前回の区間を覚えておく（使えない環境なら既定値）
+let state = { from: DEFAULT.from, to: DEFAULT.to, iconOffset: DEFAULT.offset };
+try {
+  const saved = JSON.parse(localStorage.getItem("tt-state") || "null");
+  if (saved && STATIONS[saved.from] && STATIONS[saved.to] && saved.from !== saved.to) {
+    state.from = saved.from; state.to = saved.to;
+    if (ICON_OFFSETS.includes(saved.iconOffset)) state.iconOffset = saved.iconOffset;
+  }
+} catch (e) {}
+function save() { try { localStorage.setItem("tt-state", JSON.stringify(state)); } catch (e) {} }
+
+let picking = null; // "from" | "to" | null
+
+function renderRoute() {
+  $("from-name").textContent = STATIONS[state.from].name;
+  $("to-name").textContent = STATIONS[state.to].name;
+  $("slot-from").setAttribute("aria-expanded", picking === "from");
+  $("slot-to").setAttribute("aria-expanded", picking === "to");
+
+  const pk = $("picker");
+  pk.classList.toggle("open", !!picking);
+  pk.innerHTML = "";
+  if (picking) {
+    const other = picking === "from" ? state.to : state.from;
+    ORDER.forEach(k => {
+      const b = document.createElement("button");
+      b.textContent = STATIONS[k].name;
+      if (k === state[picking]) b.className = "on";
+      if (k === other) b.disabled = true;
+      b.onclick = () => { state[picking] = k; picking = null; save(); renderAll(); };
+      pk.appendChild(b);
+    });
+  }
+}
+
+function renderRows() {
+  const now = Date.now();
+  const rows = $("rows");
+  rows.innerHTML = "";
+  OFFSETS.forEach(off => {
+    const t = new Date(now + off * 60000);
+    const b = document.createElement("button");
+    b.className = "row";
+    b.innerHTML =
+      `<span class="kind ${off === 0 ? "now" : ""}">${off === 0 ? "今すぐ" : off + "分後"}</span>` +
+      `<span class="time">${p2(t.getHours())}:${p2(t.getMinutes())}</span>` +
+      `<span class="dest"><b>${STATIONS[state.to].name}</b><em>以降発</em></span>`;
+    b.onclick = () => { location.href = buildUrl(state.from, state.to, off); };
+    rows.appendChild(b);
+  });
+}
+
+function renderIcon() {
+  const seg = $("seg");
+  seg.innerHTML = "";
+  ICON_OFFSETS.forEach(off => {
+    const b = document.createElement("button");
+    b.textContent = off === 0 ? "今すぐ" : off + "分後";
+    if (off === state.iconOffset) b.className = "on";
+    b.onclick = () => { state.iconOffset = off; save(); renderIcon(); };
+    seg.appendChild(b);
+  });
+  $("icon-desc").textContent =
+    `${STATIONS[state.from].name} → ${STATIONS[state.to].name}、` +
+    `${state.iconOffset === 0 ? "開いた時刻" : "開いた" + state.iconOffset + "分後"}以降の乗換案内をすぐ表示するアイコンです。`;
+}
+
+function tick() {
+  const n = new Date();
+  $("clock").textContent = p2(n.getHours()) + ":" + p2(n.getMinutes());
+  $("date").textContent = (n.getMonth() + 1) + "月" + n.getDate() + "日（" + WD[n.getDay()] + "）";
+}
+
+function renderAll() { renderRoute(); renderRows(); renderIcon(); hideHowto(); }
+
+function hideHowto() {
+  if ($("howto").classList.contains("open")) {
+    $("howto").classList.remove("open");
+    history.replaceState(null, "", location.pathname);
+    $("app-title").content = "のりかえ";
+    document.title = "のりかえ発車標";
+  }
+}
+
+$("slot-from").onclick = () => { picking = picking === "from" ? null : "from"; renderRoute(); };
+$("slot-to").onclick   = () => { picking = picking === "to"   ? null : "to";   renderRoute(); };
+$("swap").onclick = () => { [state.from, state.to] = [state.to, state.from]; picking = null; save(); renderAll(); };
+
+$("make").onclick = () => {
+  const qs = `?go&from=${state.from}&to=${state.to}&offset=${state.iconOffset}`;
+  history.replaceState(null, "", location.pathname + qs);
+  // ホーム画面のアイコン名（追加時に変更も可）
+  const label = STATIONS[state.to].name + "へ";
+  $("app-title").content = label;
+  document.title = label;
+  $("icon-url").textContent = location.href;
+  $("howto").classList.add("open");
+  $("howto").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+$("reset").onclick = hideHowto;
+
+renderAll();
+tick();
+setInterval(() => { tick(); renderRows(); }, 15000);
+// 分の変わり目に合わせて時計を更新
+setTimeout(function align() { tick(); renderRows(); setTimeout(align, 60000 - Date.now() % 60000 + 50); }, 60000 - Date.now() % 60000 + 50);
+</script>
 </body>
 </html>

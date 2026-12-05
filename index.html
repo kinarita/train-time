@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-title" content="津田沼">
+<title>幕張本郷 → 津田沼</title>
+<script>
+// 何分後の電車から表示するか
+const OFFSET_MIN = 10;
+
+function getNavitimeUrl() {
+  const t = new Date(Date.now() + OFFSET_MIN * 60 * 1000);
+  const p2 = n => String(n).padStart(2, "0");
+  const params = new URLSearchParams({
+    orvStationCode: "00008519",
+    orvStationName: "幕張本郷",
+    dnvStationCode: "00006333",
+    dnvStationName: "津田沼",
+    year: t.getFullYear(),
+    month: p2(t.getMonth() + 1),
+    day: p2(t.getDate()),
+    hour: p2(t.getHours()),
+    minute: p2(t.getMinutes()),
+    basis: "1",
+    freePass: "0",
+    sort: "4",
+    wspeed: "100",
+    airplane: "1",
+    sprexprs: "1",
+    utrexprs: "1",
+    mtrplbus: "1",
+    intercitybus: "1",
+    ferry: "1",
+    othexprs: "1"
+  });
+  return "https://www.navitime.co.jp/transfer/searchlist?" + params.toString();
+}
+
+// ページの読み込み完了を待たずに即転送（履歴に残さない）
+location.replace(getNavitimeUrl());
+</script>
+</head>
+<body>
+<p>乗換案内へ移動しています…</p>
+<p><a href="#" onclick="location.replace(getNavitimeUrl()); return false;">移動しない場合はこちら</a></p>
+</body>
+</html>
